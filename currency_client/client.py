@@ -1,3 +1,4 @@
+
 import requests
 import time
 import math
@@ -7,6 +8,7 @@ from .exceptions import ApiClientError
 class CurrencyClient:
 
     BASE_URL = "https://api.exchangerate.host"
+    CACHE_TTL = 300
 
     def __init__(self, api_key):
         if not api_key:
@@ -14,15 +16,30 @@ class CurrencyClient:
 
         self.api_key = api_key
         self.session = requests.Session()
+        self._cache = {}
 
-
-    
     def _request(self, endpoint, params=None):
 
         if params is None:
             params = {}
 
+        params = params.copy()
         params["access_key"] = self.api_key
+
+        # Create a unique cache key for this request
+        cache_key = (endpoint, tuple(sorted(params.items())))
+
+        # Check whether a valid cached response exists
+        cached = self._cache.get(cache_key)
+
+        if cached:
+            expiry_time, cached_data = cached
+
+            if time.monotonic() < expiry_time:
+                return cached_data
+
+            # Remove expired cache entry
+            del self._cache[cache_key]
 
         max_retries = 2
 
@@ -53,6 +70,10 @@ class CurrencyClient:
                     message = error.get("info", "API request failed")
                     raise ApiClientError(message)
 
+                # Store successful response in cache
+                expiry_time = time.monotonic() + self.CACHE_TTL
+                self._cache[cache_key] = (expiry_time, data)
+
                 return data
 
             except requests.exceptions.Timeout:
@@ -72,8 +93,6 @@ class CurrencyClient:
 
             except requests.exceptions.JSONDecodeError:
                 raise ApiClientError("Invalid JSON response")
-
-
 
     def get_latest_rates(self, base="USD", symbols="INR"):
 
@@ -110,7 +129,7 @@ class CurrencyClient:
             or isinstance(amount, bool)
             or not math.isfinite(amount)
             or amount <= 0
-        ):      
+        ):
             raise ApiClientError("Amount must be a positive finite number")
 
         result = self.get_latest_rates(base, symbols)
@@ -134,4 +153,3 @@ class CurrencyClient:
     def get_supported_currencies(self):
         data = self._request("list")
         return data["currencies"]
-    
