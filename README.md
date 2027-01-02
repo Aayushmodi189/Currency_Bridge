@@ -18,6 +18,11 @@ Currency Bridge provides a simple Python interface for interacting with the Exch
 - **In-Memory Caching:** Stores successful API responses to reduce unnecessary API calls.
 - **Cache Expiration:** Cached responses expire after 5 minutes.
 - **CLI Interface:** Interact with the wrapper through a command-line interface.
+- **Config-Driven Dashboard:** A Streamlit dashboard whose tracked currencies, display preferences, and alert thresholds come from `dashboard/config.json` — edit the config, no code changes needed.
+- **Live Refresh:** A manual **Refresh data** button re-fetches rates, with a clearly visible **Last updated** timestamp.
+- **Currency Converter:** Convert any supported amount/currency pair from the dashboard.
+- **Per-Item Error Handling:** One invalid currency shows an inline error while the rest of the dashboard keeps working.
+- **Alert Thresholds:** Optional per-currency thresholds highlight rows whose rate crosses them.
 
 ## Project Structure
 
@@ -28,6 +33,11 @@ Currency_Bridge/
 │   ├── __init__.py
 │   ├── client.py
 │   └── exceptions.py
+│
+├── dashboard/
+│   ├── app.py              # Streamlit dashboard
+│   ├── config_loader.py    # load_config() with validation
+│   └── config.json         # Tracked items, preferences, alert thresholds
 │
 ├── examples/
 │   └── main.py
@@ -104,6 +114,16 @@ python -m examples.main
 
 The CLI retrieves supported currencies, accepts an amount and currency codes, and displays the conversion result.
 
+### Running the Dashboard
+
+Start the Streamlit dashboard from the project root:
+
+```bash
+streamlit run dashboard/app.py
+```
+
+The dashboard reads `dashboard/config.json`, fetches live rates for the configured tracked currencies, shows them in a table, and includes a currency converter. Use the **Refresh data** button to re-fetch from the live API; the **Last updated** timestamp shows when data was last refreshed. Editing `dashboard/config.json` (adding/removing tracked items or changing thresholds) updates the dashboard automatically — no code changes needed.
+
 ### Using the Client Directly
 
 You can also use `CurrencyClient` in your own Python scripts:
@@ -139,6 +159,46 @@ print(currencies)
 | `get_latest_rates(base, symbols)` | Retrieves exchange rates for selected currencies. |
 | `convert(amount, base, symbols)` | Converts an amount from one currency to another. |
 | `get_supported_currencies()` | Returns supported currency codes. |
+
+## Dashboard Configuration
+
+The dashboard is driven by `dashboard/config.json`. Example:
+
+```json
+{
+    "client_name": "FxDesk",
+    "dashboard_title": "Currency Monitoring Dashboard",
+    "base_currency": "USD",
+    "tracked_currencies": [
+        "INR",
+        "EUR",
+        "GBP",
+        "JPY",
+        "AUD"
+    ],
+    "alert_thresholds": {
+        "INR": 90.0,
+        "EUR": 0.96,
+        "JPY": 165.0
+    },
+    "refresh_interval": 300,
+    "decimal_places": 4,
+    "show_last_updated": true
+}
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `client_name` | Yes | Client name shown in the dashboard header. |
+| `dashboard_title` | Yes | Main dashboard heading. |
+| `base_currency` | Yes | Base currency for all tracked rates (e.g. `USD`). |
+| `tracked_currencies` | Yes | List of currency codes to monitor. Add or remove entries to change the dashboard — no code changes needed. |
+| `refresh_interval` | Yes | Configured refresh interval in seconds. |
+| `decimal_places` | Yes | Number of decimal places used when displaying rates and conversions. |
+| `show_last_updated` | Yes | Whether to display the last-updated timestamp. |
+| `alert_thresholds` | No | Optional map of currency code → numeric threshold. A tracked row is highlighted when its rate is **above** the threshold (e.g. `"INR": 90.0`). Currencies without an entry get no alert. |
+
+`load_config(path)` validates that all required keys are present and raises a clear `ValueError` naming the missing key. If a single tracked currency is invalid, that row shows an inline error while the rest of the dashboard still renders normally.
 
 ## Caching
 
@@ -176,6 +236,7 @@ The client automatically retries eligible failed requests up to **2 additional t
 
 - `requests` for HTTP requests.
 - `python-dotenv` for environment variable management.
+- `streamlit` for the config-driven dashboard UI.
 - `certifi`, `charset-normalizer`, `idna`, and `urllib3` as HTTP-related dependencies.
 
 ## Learning Objectives
@@ -191,6 +252,9 @@ This project was built to practise:
 - Using environment variables.
 - Implementing in-memory caching.
 - Building command-line applications.
+- Building a config-driven Streamlit dashboard UI.
+- Separating configuration from code so non-engineers can edit tracked items.
+- Handling partial failures gracefully in a user interface.
 
 ## Future Improvements
 
