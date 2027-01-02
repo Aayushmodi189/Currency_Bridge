@@ -1,0 +1,20 @@
+{
+    "client_name": "FxDesk",
+    "dashboard_title": "Currency Monitoring Dashboard",
+    "base_currency": "USD",
+    "tracked_currencies": [
+        "INR",
+        "EUR",
+        "GBP",
+        "JPY",
+        "AUD"
+    ],
+    "alert_thresholds": {
+        "INR": 90.0,
+        "EUR": 0.96,
+        "JPY": 165.0
+    },
+    "refresh_interval": 300,
+    "decimal_places": 4,
+    "show_last_updated": true
+}

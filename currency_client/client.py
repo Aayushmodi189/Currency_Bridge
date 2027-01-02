@@ -18,6 +18,9 @@ class CurrencyClient:
         self.session = requests.Session()
         self._cache = {}
 
+    def clear_cache(self):
+        self._cache.clear()
+    
     def _request(self, endpoint, params=None):
 
         if params is None:
